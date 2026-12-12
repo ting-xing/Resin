@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Bot,
   Cable,
   Database,
   LayoutDashboard,
@@ -35,6 +36,7 @@ const navItems: NavItem[] = [
   { label: "节点池", path: "/nodes", icon: Network },
   { label: "接入点", path: "/endpoints", icon: Cable },
   { label: "请求头规则", path: "/rules", icon: Regex },
+  { label: "MCP 服务", path: "/mcp", icon: Bot },
   { label: "请求日志", path: "/request-logs", icon: Logs },
   { label: "资源", path: "/resources", icon: Database },
   { label: "系统配置", path: "/system-config", icon: Settings },

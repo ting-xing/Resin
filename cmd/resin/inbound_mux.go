@@ -148,6 +148,8 @@ func shouldRouteControlPlane(r *http.Request) bool {
 		return true
 	case p == "/api" || strings.HasPrefix(p, "/api/"):
 		return true
+	case p == "/mcp" || strings.HasPrefix(p, "/mcp/"):
+		return true
 	case p == "/ui" || strings.HasPrefix(p, "/ui/"):
 		return true
 	default:

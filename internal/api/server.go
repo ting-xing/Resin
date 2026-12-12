@@ -64,12 +64,15 @@ func NewServerWithAddress(
 	// Public (no auth)
 	mux.Handle("GET /healthz", HandleHealthz())
 
+	mcp := newMCPServer(adminToken, systemInfo, runtimeCfg, cp, requestlogRepo, apiMaxBodyBytes)
+
 	// Authenticated routes
 	authed := http.NewServeMux()
 	authed.Handle("GET /api/v1/system/info", HandleSystemInfo(systemInfo))
 	authed.Handle("GET /api/v1/system/config", HandleSystemConfig(runtimeCfg))
 	authed.Handle("GET /api/v1/system/config/default", HandleSystemDefaultConfig())
 	authed.Handle("GET /api/v1/system/config/env", HandleSystemEnvConfig(envCfg))
+	authed.Handle("GET /api/v1/mcp/info", HandleMCPInfo(mcp))
 
 	if cp != nil {
 		// System config mutations.
@@ -158,6 +161,12 @@ func NewServerWithAddress(
 
 	limitedAuthed := RequestBodyLimitMiddleware(apiMaxBodyBytes, authed)
 	mux.Handle("/api/", AuthMiddleware(adminToken, limitedAuthed))
+
+	// MCP endpoint (Streamable HTTP). Authentication reuses the admin token and
+	// is enforced by the MCP handler itself so it can emit WWW-Authenticate.
+	mux.Handle(mcpEndpointPath, mcp)
+	mux.Handle(mcpEndpointPath+"/", mcp)
+
 	registerEmbeddedWebUI(mux)
 
 	srv := &http.Server{
