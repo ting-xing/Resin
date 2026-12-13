@@ -32,6 +32,7 @@ func (managerTestRuntimeStats) RoutableNodeCount(string) (int, bool) { return 0,
 func (managerTestRuntimeStats) PlatformEgressIPCount(string) (int, bool) {
 	return 0, false
 }
+func (managerTestRuntimeStats) PlatformName(string) (string, bool)  { return "", false }
 func (managerTestRuntimeStats) CollectNodeEWMAs(string) []float64 { return nil }
 
 func TestTakeSample_NormalizesThroughputToBPS(t *testing.T) {

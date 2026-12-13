@@ -626,8 +626,15 @@ func (a *runtimeStatsAdapter) RoutableNodeCount(platformID string) (int, bool) {
 	return plat.View().Size(), true
 }
 
-func (a *runtimeStatsAdapter) PlatformEgressIPCount(platformID string) (int, bool) {
+func (a *runtimeStatsAdapter) PlatformName(platformID string) (string, bool) {
 	plat, ok := a.pool.GetPlatform(platformID)
+	if !ok {
+		return "", false
+	}
+	return plat.Name, true
+}
+
+func (a *runtimeStatsAdapter) PlatformEgressIPCount(platformID string) (int, bool) {	plat, ok := a.pool.GetPlatform(platformID)
 	if !ok {
 		return 0, false
 	}

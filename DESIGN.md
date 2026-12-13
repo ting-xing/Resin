@@ -2405,6 +2405,34 @@ Resin 内置 Model Context Protocol 服务，将控制面能力以 MCP 工具的
 ### 信息接口
 * `GET /api/v1/mcp/info`（控制面鉴权）返回端点、传输方式、协议版本、鉴权要求与工具清单，供 WebUI 的“MCP 服务”页面展示。
 
+## 可观测接口（Prometheus）
+
+Resin 在管理端口上提供 `GET /metrics`，以 Prometheus 文本格式（`text/plain; version=0.0.4`）暴露内存指标，供 Prometheus 抓取并由 Grafana 展示。
+
+### 端点与鉴权
+* 路径：`/metrics`，与管理页面、`/api/`、`/ui/`、`/mcp` 一样受接入点“管理页面”开关约束；关闭时返回 404。
+* 鉴权：允许的令牌集合为 `RESIN_METRICS_TOKEN`（只读）与 `RESIN_ADMIN_TOKEN` 的并集；两者都为空时关闭鉴权；比较使用常量时间比较。
+* 失败返回 `401`，携带 `WWW-Authenticate: Bearer realm="resin-metrics"`。
+* `RESIN_METRICS_ENABLED=false` 时不注册该路由。
+* 支持 `Accept-Encoding: gzip`；支持 `HEAD`。
+
+### 数据来源与性能
+* 全部数据来自 `metrics.Manager` 的内存快照：全局/分平台原子计数器、延迟分桶、吞吐环形缓冲、节点池与租约统计。
+* 不读取 `metrics.db`，不持有全局锁，复杂度为 O(平台数)，可在 15s 级抓取频率下安全运行。
+* 不暴露节点级指标，避免十万级节点导致的标签基数爆炸。
+
+### 指标族
+* 构建与进程：`resin_build_info`、`resin_uptime_seconds`、`resin_go_goroutines`、`resin_go_memstats_*`。
+* 流量与请求：`resin_proxy_ingress_bytes_total`、`resin_proxy_egress_bytes_total`、`resin_requests_total`、`resin_requests_success_total`、`resin_probe_events_total{kind}`。
+* 连接与吞吐：`resin_connections_inbound`、`resin_connections_outbound`、`resin_throughput_bytes_per_second{direction}`。
+* 延迟直方图：`resin_request_duration_seconds_bucket{le}` / `_count`，以及带 `platform` 标签的分平台版本。分桶计数在编码时转换为 Prometheus 要求的累积 `le`，最后一档为 `+Inf`；由于原始数据只有分桶计数，不提供 `_sum`，`histogram_quantile()` 不受影响。
+* 节点与租约：`resin_nodes_total`、`resin_nodes_healthy`、`resin_egress_ips_total`、`resin_egress_ips_healthy`、`resin_leases_total`、`resin_platform_leases{platform}`、`resin_platform_routable_nodes{platform}`、`resin_platform_egress_ips{platform}`、`resin_platform_requests_total{platform}`、`resin_platform_requests_success_total{platform}`。
+* 平台标签使用平台名称；名称解析失败时回退为平台 ID。
+
+### 配套交付
+* `doc/grafana/resin-overview.json`：可直接导入 Grafana 的仪表盘（吞吐、请求速率与成功率、P50/P95/P99、节点健康、租约、连接、探测、分平台视图）。
+* `doc/grafana/README.md`：Prometheus 抓取配置与指标说明。
+
 ## 其他细节
 
 ### GeoIP 下载与订阅下载的错误重试机制抽象
@@ -2464,6 +2492,10 @@ GeoIP 与订阅的下载都有错误重试的需求。
 * `RESIN_METRIC_LEASES_RETENTION_SECONDS`：保留租约数量统计数据的时间，默认 18000s。
 * `RESIN_METRIC_LATENCY_BIN_WIDTH_MS`：延迟统计桶大小，默认 100ms。
 * `RESIN_METRIC_LATENCY_BIN_OVERFLOW_MS`：延迟统计溢出值，默认 3000ms。
+
+可观测接口设置：
+* `RESIN_METRICS_ENABLED`：是否启用 `GET /metrics` Prometheus 抓取端点，默认 `true`；关闭时返回 404。
+* `RESIN_METRICS_TOKEN`：只读抓取令牌。非空时 `/metrics` 接受该令牌；同时仍接受 `RESIN_ADMIN_TOKEN`。两者都为空时不鉴权。令牌不得包含空白字符。
 
 ### 节点默认 DNS 解析链
 Resin 托管节点的默认域名解析使用 `RESIN_NODE_DNS_UPSTREAMS` 的环境变量默认值：

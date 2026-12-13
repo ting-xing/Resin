@@ -68,6 +68,10 @@ type EnvConfig struct {
 	MetricLeasesRetentionSeconds      int
 	MetricLatencyBinWidthMS           int
 	MetricLatencyBinOverflowMS        int
+
+	// Observability endpoint
+	MetricsEnabled bool
+	MetricsToken   string
 }
 
 // DefaultNodeDNSUpstreams returns the default node DNS upstream URI list.
@@ -155,6 +159,10 @@ func LoadEnvConfig() (*EnvConfig, error) {
 	cfg.MetricLeasesRetentionSeconds = envInt("RESIN_METRIC_LEASES_RETENTION_SECONDS", 18000, &errs)
 	cfg.MetricLatencyBinWidthMS = envInt("RESIN_METRIC_LATENCY_BIN_WIDTH_MS", 100, &errs)
 	cfg.MetricLatencyBinOverflowMS = envInt("RESIN_METRIC_LATENCY_BIN_OVERFLOW_MS", 3000, &errs)
+
+	// --- Observability endpoint ---
+	cfg.MetricsEnabled = envBool("RESIN_METRICS_ENABLED", true, &errs)
+	cfg.MetricsToken = strings.TrimSpace(os.Getenv("RESIN_METRICS_TOKEN"))
 
 	// --- Validation ---
 	if cfg.AuthVersion == "" {
@@ -298,6 +306,10 @@ func LoadEnvConfig() (*EnvConfig, error) {
 	validatePositive("RESIN_METRIC_LATENCY_BIN_WIDTH_MS", cfg.MetricLatencyBinWidthMS, &errs)
 	validatePositive("RESIN_METRIC_LATENCY_BIN_OVERFLOW_MS", cfg.MetricLatencyBinOverflowMS, &errs)
 
+	if strings.ContainsAny(cfg.MetricsToken, " \t\r\n") {
+		errs = append(errs, "RESIN_METRICS_TOKEN must not contain whitespace")
+	}
+
 	if cfg.RequestLogQueueFlushInterval <= 0 {
 		errs = append(errs, "RESIN_REQUEST_LOG_QUEUE_FLUSH_INTERVAL must be positive")
 	}
@@ -323,6 +335,19 @@ func envStr(key, defaultVal string) string {
 	return defaultVal
 }
 
+func envBool(key string, defaultVal bool, errs *[]string) bool {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return defaultVal
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		*errs = append(*errs, fmt.Sprintf("%s: invalid boolean %q", key, v))
+		return defaultVal
+	}
+	return b
+}
+
 func envInt(key string, defaultVal int, errs *[]string) int {
 	v := os.Getenv(key)
 	if v == "" {
@@ -336,8 +361,7 @@ func envInt(key string, defaultVal int, errs *[]string) int {
 	return n
 }
 
-func envDuration(key string, defaultVal time.Duration, errs *[]string) time.Duration {
-	v := os.Getenv(key)
+func envDuration(key string, defaultVal time.Duration, errs *[]string) time.Duration {	v := os.Getenv(key)
 	if v == "" {
 		return defaultVal
 	}

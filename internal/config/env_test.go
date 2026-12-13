@@ -95,6 +95,10 @@ func TestLoadEnvConfig_Defaults(t *testing.T) {
 	assertEqual(t, "MetricLeasesRetentionSeconds", cfg.MetricLeasesRetentionSeconds, 18000)
 	assertEqual(t, "MetricLatencyBinWidthMS", cfg.MetricLatencyBinWidthMS, 100)
 	assertEqual(t, "MetricLatencyBinOverflowMS", cfg.MetricLatencyBinOverflowMS, 3000)
+
+	// Observability endpoint
+	assertEqual(t, "MetricsEnabled", cfg.MetricsEnabled, true)
+	assertEqual(t, "MetricsToken", cfg.MetricsToken, "")
 }
 
 func TestLoadEnvConfig_EnvOverrides(t *testing.T) {
@@ -120,6 +124,8 @@ func TestLoadEnvConfig_EnvOverrides(t *testing.T) {
 	envs["RESIN_PROXY_TRANSPORT_IDLE_CONN_TIMEOUT"] = "2m"
 	envs["RESIN_PROXY_BYPASS"] = "localhost;127.*; 192.168.*\n<local>,10.0.0.0/8"
 	envs["RESIN_REQUEST_LOG_QUEUE_FLUSH_INTERVAL"] = "10m"
+	envs["RESIN_METRICS_ENABLED"] = "false"
+	envs["RESIN_METRICS_TOKEN"] = "metrics-secret"
 	setEnvs(t, envs)
 
 	cfg, err := LoadEnvConfig()
@@ -130,6 +136,8 @@ func TestLoadEnvConfig_EnvOverrides(t *testing.T) {
 	assertEqual(t, "CacheDir", cfg.CacheDir, "/tmp/cache")
 	assertEqual(t, "ListenAddress", cfg.ListenAddress, "127.0.0.1")
 	assertEqual(t, "ResinPort", cfg.ResinPort, 8080)
+	assertEqual(t, "MetricsEnabled", cfg.MetricsEnabled, false)
+	assertEqual(t, "MetricsToken", cfg.MetricsToken, "metrics-secret")
 	assertEqual(t, "APIMaxBodyBytes", cfg.APIMaxBodyBytes, 2097152)
 	assertEqual(t, "ProbeConcurrency", cfg.ProbeConcurrency, 500)
 	assertEqual(t, "GeoIPUpdateSchedule", cfg.GeoIPUpdateSchedule, "0 0 * * *")
@@ -585,6 +593,20 @@ func TestLoadEnvConfig_InvalidProxyTransportSettings(t *testing.T) {
 	}
 	assertContains(t, err.Error(), "RESIN_PROXY_TRANSPORT_IDLE_CONN_TIMEOUT")
 	assertContains(t, err.Error(), "RESIN_PROXY_TRANSPORT_MAX_IDLE_CONNS_PER_HOST")
+}
+
+func TestLoadEnvConfig_InvalidMetricsSettings(t *testing.T) {
+	envs := requiredEnvs()
+	envs["RESIN_METRICS_ENABLED"] = "not-a-bool"
+	envs["RESIN_METRICS_TOKEN"] = "bad token"
+	setEnvs(t, envs)
+
+	_, err := LoadEnvConfig()
+	if err == nil {
+		t.Fatal("expected error for invalid metrics settings")
+	}
+	assertContains(t, err.Error(), "RESIN_METRICS_ENABLED")
+	assertContains(t, err.Error(), "RESIN_METRICS_TOKEN")
 }
 
 // --- test helpers ---

@@ -209,6 +209,13 @@ func (s contractRuntimeStats) PlatformEgressIPCount(platformID string) (int, boo
 	return 3, true
 }
 
+func (s contractRuntimeStats) PlatformName(platformID string) (string, bool) {
+	if platformID != s.platformID {
+		return "", false
+	}
+	return "Platform One", true
+}
+
 func (p contractRuntimeStats) CollectNodeEWMAs(platformID string) []float64 {
 	if platformID == "" {
 		return []float64{50, 150, 280}

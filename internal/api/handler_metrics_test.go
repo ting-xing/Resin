@@ -40,6 +40,14 @@ func (s testPlatformStats) PlatformEgressIPCount(platformID string) (int, bool) 
 	return 0, ok
 }
 
+func (s testPlatformStats) PlatformName(platformID string) (string, bool) {
+	_, ok := s.platforms[platformID]
+	if !ok {
+		return "", false
+	}
+	return platformID, true
+}
+
 type testNodeLatencyProvider struct {
 	global   []float64
 	platform map[string][]float64

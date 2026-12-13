@@ -24,6 +24,7 @@ type RuntimeStatsProvider interface {
 	LeaseCountsByPlatform() map[string]int
 	RoutableNodeCount(platformID string) (int, bool)
 	PlatformEgressIPCount(platformID string) (int, bool)
+	PlatformName(platformID string) (string, bool)
 	CollectNodeEWMAs(platformID string) []float64
 }
 

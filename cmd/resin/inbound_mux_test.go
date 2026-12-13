@@ -100,6 +100,8 @@ func TestInboundMux_RoutesAPIForControlPlanePaths(t *testing.T) {
 		"/healthz",
 		"/api",
 		"/api/v1/system/info",
+		"/mcp",
+		"/metrics",
 		"/ui",
 		"/ui/",
 		"/ui/platforms/demo",

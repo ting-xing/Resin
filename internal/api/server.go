@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync/atomic"
 
 	"github.com/Resinat/Resin/internal/config"
@@ -166,6 +167,19 @@ func NewServerWithAddress(
 	// is enforced by the MCP handler itself so it can emit WWW-Authenticate.
 	mux.Handle(mcpEndpointPath, mcp)
 	mux.Handle(mcpEndpointPath+"/", mcp)
+
+	// Prometheus exposition endpoint. It is gated by the same management
+	// capability as the rest of the control plane.
+	if metricsManager != nil && envCfg != nil && envCfg.MetricsEnabled {
+		metricsTokens := make([]string, 0, 2)
+		if token := strings.TrimSpace(envCfg.MetricsToken); token != "" {
+			metricsTokens = append(metricsTokens, token)
+		}
+		if token := strings.TrimSpace(adminToken); token != "" {
+			metricsTokens = append(metricsTokens, token)
+		}
+		mux.Handle("/metrics", HandleMetricsExposition(metricsManager, systemInfo, metricsTokens))
+	}
 
 	registerEmbeddedWebUI(mux)
 
