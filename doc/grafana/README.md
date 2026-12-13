@@ -37,7 +37,7 @@ scrape_configs:
 ```
 
 - 使用只读令牌，不要分发管理员令牌。
-- 配置文件包含明文令牌，建议 `chmod 600 prometheus.yml`。
+- 配置文件包含明文令牌。Docker 部署的 Prometheus 通常以非 root 用户运行，`prometheus.yml` 必须保持容器可读；如需收紧权限，建议改用 `credentials_file` 指向单独挂载的只读文件。
 - 开启 `--web.enable-lifecycle` 后可用 `curl -X POST http://127.0.0.1:9090/-/reload` 热加载。
 
 ## 3. Grafana 仪表盘
